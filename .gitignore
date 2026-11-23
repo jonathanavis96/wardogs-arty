@@ -1,0 +1,6 @@
+.venv/
+data/cache/
+data/maps/
+data/height/
+__pycache__/
+*.grid.png

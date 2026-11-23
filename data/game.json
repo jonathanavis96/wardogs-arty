@@ -1,0 +1,858 @@
+{
+ "source": "https://wardogs.zone/calculators/artillery (client bundle, fetched 2026-11-23)",
+ "maps": {
+  "kavkazi": {
+   "id": "kavkazi",
+   "name": "Bakurani",
+   "worldW": 16384,
+   "worldH": 16384,
+   "coords": {
+    "x0": 0,
+    "y0": 163.84,
+    "x1": 163.84,
+    "y1": 0
+   },
+   "north": 0,
+   "playable": [
+    0.179,
+    0.2917,
+    0.7874,
+    0.9001
+   ],
+   "pois": [
+    {
+     "kind": "deploy",
+     "pos": [
+      0.3353,
+      0.3913
+     ],
+     "faction": "manticore"
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.4076,
+      0.7826
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.721,
+      0.5281
+     ],
+     "faction": "valkyra"
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.3332,
+      0.3862
+     ],
+     "poly": [
+      [
+       0.361,
+       0.3858
+      ],
+      [
+       0.3337,
+       0.4139
+      ],
+      [
+       0.3055,
+       0.3866
+      ],
+      [
+       0.3328,
+       0.3585
+      ]
+     ]
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.3354,
+      0.3926
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.7209,
+      0.5288
+     ],
+     "poly": [
+      [
+       0.6958,
+       0.5171
+      ],
+      [
+       0.7327,
+       0.5037
+      ],
+      [
+       0.746,
+       0.5406
+      ],
+      [
+       0.7092,
+       0.5539
+      ]
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.4068,
+      0.7844
+     ],
+     "poly": [
+      [
+       0.3956,
+       0.759
+      ],
+      [
+       0.4321,
+       0.7732
+      ],
+      [
+       0.418,
+       0.8098
+      ],
+      [
+       0.3814,
+       0.7956
+      ]
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.4078,
+      0.7849
+     ],
+     "faction": "lonestar"
+    }
+   ],
+   "hudPlaneM": -863,
+   "terrain": {
+    "height": "/game/maps/height/kavkazi.e92f4871.webp",
+    "size": 2048,
+    "minM": -1008,
+    "maxM": 178,
+    "stepM": 0.25
+   },
+   "image": "/game/maps/kavkazi.eb22cf28.webp"
+  },
+  "europe": {
+   "id": "europe",
+   "name": "Ozeti",
+   "worldW": 16384,
+   "worldH": 16384,
+   "coords": {
+    "x0": 0,
+    "y0": 163.84,
+    "x1": 163.84,
+    "y1": 0
+   },
+   "north": 0,
+   "playable": [
+    0.1705,
+    0.2317,
+    1,
+    1
+   ],
+   "pois": [
+    {
+     "kind": "garage",
+     "pos": [
+      0.512,
+      0.8107
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.5124,
+      0.807
+     ],
+     "poly": [
+      [
+       0.4977,
+       0.7923
+      ],
+      [
+       0.5271,
+       0.7923
+      ],
+      [
+       0.5271,
+       0.8217
+      ],
+      [
+       0.4977,
+       0.8217
+      ]
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.8417,
+      0.5895
+     ],
+     "faction": "valkyra"
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.8381,
+      0.5924
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.4184,
+      0.4637
+     ],
+     "faction": "manticore"
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.4239,
+      0.4633
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.5108,
+      0.8105
+     ],
+     "faction": "lonestar"
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.8362,
+      0.5916
+     ],
+     "poly": [
+      [
+       0.8178,
+       0.5818
+      ],
+      [
+       0.846,
+       0.5732
+      ],
+      [
+       0.8546,
+       0.6013
+      ],
+      [
+       0.8265,
+       0.61
+      ]
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.4257,
+      0.4661
+     ],
+     "poly": [
+      [
+       0.4462,
+       0.4628
+      ],
+      [
+       0.4289,
+       0.4866
+      ],
+      [
+       0.4051,
+       0.4693
+      ],
+      [
+       0.4224,
+       0.4455
+      ]
+     ]
+    }
+   ],
+   "hudPlaneM": null,
+   "terrain": {
+    "height": "/game/maps/height/europe.a1ac244c.webp",
+    "size": 2048,
+    "minM": -1037,
+    "maxM": -275,
+    "stepM": 0.25
+   },
+   "image": "/game/maps/europe.ed493524.webp"
+  },
+  "northamerica": {
+   "id": "northamerica",
+   "name": "Zestafona",
+   "worldW": 16384,
+   "worldH": 16384,
+   "coords": {
+    "x0": 0,
+    "y0": 163.84,
+    "x1": 163.84,
+    "y1": 0
+   },
+   "north": 0,
+   "playable": [
+    0.1849,
+    0.1607,
+    0.6944,
+    0.6702
+   ],
+   "pois": [
+    {
+     "kind": "deploy",
+     "pos": [
+      0.2374,
+      0.2379
+     ],
+     "faction": "valkyra",
+     "poly": [
+      [
+       0.2374,
+       0.2379
+      ],
+      [
+       0.2374,
+       0.2379
+      ],
+      [
+       0.2374,
+       0.2379
+      ],
+      [
+       0.2374,
+       0.2379
+      ]
+     ]
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.6388,
+      0.3009
+     ],
+     "poly": [
+      [
+       -5.075,
+       5.6335
+      ],
+      [
+       -6.3266,
+       -3.2441
+      ],
+      [
+       6.3527,
+       -5.0316
+      ],
+      [
+       7.6042,
+       3.846
+      ]
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.6403,
+      0.2999
+     ],
+     "poly": [
+      [
+       0.6305,
+       0.3182
+      ],
+      [
+       0.622,
+       0.2901
+      ],
+      [
+       0.6501,
+       0.2817
+      ],
+      [
+       0.6585,
+       0.3097
+      ]
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.6412,
+      0.2963
+     ],
+     "faction": "manticore",
+     "poly": [
+      [
+       -2.8513,
+       -5.2386
+      ],
+      [
+       4.6351,
+       5.4811
+      ],
+      [
+       4.1337,
+       5.8313
+      ],
+      [
+       -3.3527,
+       -4.8884
+      ]
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.4165,
+      0.5952
+     ],
+     "faction": "lonestar",
+     "poly": [
+      [
+       0.4165,
+       0.5953
+      ],
+      [
+       0.4165,
+       0.5953
+      ],
+      [
+       0.4165,
+       0.5952
+      ],
+      [
+       0.4165,
+       0.5952
+      ]
+     ]
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.414,
+      0.5941
+     ],
+     "poly": [
+      [
+       -2.4577,
+       -2.3225
+      ],
+      [
+       2.9993,
+       -2.5791
+      ],
+      [
+       3.2857,
+       3.5106
+      ],
+      [
+       -2.1712,
+       3.7673
+      ]
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.2363,
+      0.2377
+     ],
+     "poly": [
+      [
+       0.2458,
+       0.2561
+      ],
+      [
+       0.2179,
+       0.2471
+      ],
+      [
+       0.2269,
+       0.2192
+      ],
+      [
+       0.2548,
+       0.2282
+      ]
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.4153,
+      0.5938
+     ],
+     "poly": [
+      [
+       0.3975,
+       0.6044
+      ],
+      [
+       0.4047,
+       0.576
+      ],
+      [
+       0.4331,
+       0.5833
+      ],
+      [
+       0.4259,
+       0.6117
+      ]
+     ]
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.2405,
+      0.2383
+     ],
+     "poly": [
+      [
+       9.6002,
+       -6.9373
+      ],
+      [
+       7.4766,
+       9.5513
+      ],
+      [
+       -9.1192,
+       7.4138
+      ],
+      [
+       -6.9956,
+       -9.0747
+      ]
+     ]
+    }
+   ],
+   "hudPlaneM": null,
+   "terrain": {
+    "height": "/game/maps/height/northamerica.c5373db8.webp",
+    "size": 2048,
+    "minM": 25,
+    "maxM": 707,
+    "stepM": 0.25
+   },
+   "image": "/game/maps/northamerica.15c07a5e.webp"
+  },
+  "russia": {
+   "id": "russia",
+   "name": "Sabatulo",
+   "worldW": 16384,
+   "worldH": 16384,
+   "coords": {
+    "x0": 0,
+    "y0": 163.84,
+    "x1": 163.84,
+    "y1": 0
+   },
+   "north": 0,
+   "playable": [
+    0.1779,
+    0.2268,
+    0.6974,
+    0.7463
+   ],
+   "pois": [
+    {
+     "kind": "safezone",
+     "pos": [
+      0.586,
+      0.2852
+     ],
+     "poly": [
+      [
+       0.5533,
+       0.2968
+      ],
+      [
+       0.5745,
+       0.2526
+      ],
+      [
+       0.6187,
+       0.2737
+      ],
+      [
+       0.5976,
+       0.3179
+      ]
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.2471,
+      0.5202
+     ],
+     "faction": "manticore"
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.5877,
+      0.2852
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.5863,
+      0.2798
+     ],
+     "faction": "valkyra"
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.2484,
+      0.5216
+     ]
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.6256,
+      0.6842
+     ],
+     "poly": [
+      [
+       0.5916,
+       0.6776
+      ],
+      [
+       0.6322,
+       0.6502
+      ],
+      [
+       0.6596,
+       0.6908
+      ],
+      [
+       0.619,
+       0.7182
+      ]
+     ]
+    },
+    {
+     "kind": "deploy",
+     "pos": [
+      0.6295,
+      0.6905
+     ],
+     "faction": "lonestar"
+    },
+    {
+     "kind": "safezone",
+     "pos": [
+      0.2489,
+      0.5234
+     ],
+     "poly": [
+      [
+       0.2781,
+       0.542
+      ],
+      [
+       0.2302,
+       0.5525
+      ],
+      [
+       0.2197,
+       0.5047
+      ],
+      [
+       0.2676,
+       0.4942
+      ]
+     ]
+    },
+    {
+     "kind": "garage",
+     "pos": [
+      0.6259,
+      0.6888
+     ]
+    }
+   ],
+   "hudPlaneM": null,
+   "terrain": {
+    "height": "/game/maps/height/russia.74206b5a.webp",
+    "size": 2048,
+    "minM": 81,
+    "maxM": 819,
+    "stepM": 0.25
+   },
+   "image": "/game/maps/russia.0af7cb8f.webp"
+  }
+ },
+ "gravity": 9.8,
+ "guns": {
+  "sph2": {
+   "id": "sph2",
+   "name": "SPH-2",
+   "kind": "Self-propelled 155mm",
+   "itemId": "land-tracked-tnk_01-artillery",
+   "muzzleVelocity": 300,
+   "launchSpeed": 300,
+   "dragK": 0.000659,
+   "dragCurve": [
+    [
+     0,
+     0.71
+    ],
+    [
+     30,
+     0.69
+    ],
+    [
+     61,
+     0.66
+    ],
+    [
+     91,
+     0.64
+    ],
+    [
+     122,
+     0.65
+    ],
+    [
+     150,
+     0.66
+    ],
+    [
+     183,
+     0.68
+    ],
+    [
+     213,
+     0.72
+    ],
+    [
+     244,
+     0.8
+    ],
+    [
+     274,
+     0.92
+    ],
+    [
+     300,
+     1.1
+    ],
+    [
+     335,
+     1.25
+    ],
+    [
+     366,
+     1.33
+    ],
+    [
+     396,
+     1.39
+    ],
+    [
+     427,
+     1.44
+    ],
+    [
+     450,
+     1.48
+    ],
+    [
+     488,
+     1.5
+    ],
+    [
+     518,
+     1.54
+    ],
+    [
+     549,
+     1.57
+    ],
+    [
+     579,
+     1.58
+    ],
+    [
+     600,
+     1.6
+    ]
+   ],
+   "stepS": 0.02,
+   "sight": {
+    "degPerMil": 0.0625,
+    "milOffset": 0,
+    "minMil": 30,
+    "maxMil": 1400
+   },
+   "hud": {
+    "velocity": 222.3,
+    "gravity": 9.84,
+    "k": 0.0002743,
+    "stepS": 0.02,
+    "degPerMil": 0.053,
+    "milOffset": 140.6,
+    "heightScale": 0.879
+   },
+   "measured": true,
+   "reloadS": 27,
+   "shell": {
+    "caliber": "155mm HE Shell",
+    "massKg": 70,
+    "diameterCm": 8.4,
+    "lengthCm": 25.4,
+    "damage": 450,
+    "blastRadiusM": 20,
+    "effectiveBlastM": 7.5
+   }
+  },
+  "l81": {
+   "id": "l81",
+   "name": "L81 Mortar",
+   "kind": "Buildable 81mm",
+   "itemId": "stationary-mortar",
+   "muzzleVelocity": 800,
+   "launchSpeed": 93.5,
+   "dragK": 0.00026,
+   "stepS": 0.01,
+   "sight": {
+    "degPerMil": 0.0372,
+    "milOffset": 1417,
+    "minMil": 120,
+    "maxMil": 950
+   },
+   "measured": false,
+   "reloadS": 6.5,
+   "shell": {
+    "caliber": "81mm",
+    "massKg": 15,
+    "diameterCm": 12,
+    "lengthCm": 8,
+    "damage": 120,
+    "blastRadiusM": 10,
+    "effectiveBlastM": 5
+   }
+  }
+ }
+}
