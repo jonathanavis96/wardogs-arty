@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War Dogs artillery</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #171a13; --panel: #20251a; --line: #4a5340; --ink: #ece8d2; --dim: #b9b59f; --accent: #f0bf45; --red: #ff8f73; --ok: #9fd37f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-rows: auto auto 1fr; min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { margin: 0 1rem 0 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+  label.pick { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.95rem; color: var(--dim); }
+  select, input, button, .filebtn { font: inherit; color: var(--ink); background: #2b3223; border: 1px solid var(--line); border-radius: 4px; padding: 0.5rem 0.75rem; min-height: 2.75rem; }
+  button, .filebtn { cursor: pointer; }
+  button:hover, .filebtn:hover { border-color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .filebtn { display: inline-flex; align-items: center; background: var(--accent); color: #1d1704; border-color: var(--accent); font-weight: 600; }
+  .filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .hint { color: var(--dim); font-size: 0.9rem; }
+  #status { margin: 0; padding: 0.55rem 1rem; font-size: 1rem; border-bottom: 1px solid var(--line); min-height: 2.6rem; }
+  #status.bad { color: var(--red); }
+  #status.good { color: var(--ok); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); min-height: 0; }
+  #board { position: relative; min-height: 18rem; display: grid; place-items: center; padding: 0.75rem; overflow: hidden; }
+  #board.over { outline: 3px dashed var(--accent); outline-offset: -8px; }
+  #empty { text-align: center; color: var(--dim); max-width: 30rem; font-size: 1.1rem; }
+  #empty b { color: var(--ink); }
+  #stage { position: relative; display: none; max-width: 100%; max-height: calc(100vh - 9rem); }
+  #stage img { display: block; max-width: 100%; max-height: calc(100vh - 9rem); user-select: none; -webkit-user-drag: none; }
+  #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  #stage.busy img { opacity: 0.55; }
+  .arrow { stroke: var(--accent); fill: none; stroke-linecap: round; }
+  .gun { fill: var(--accent); stroke: #1d1704; }
+  .tgt { fill: none; stroke: var(--red); }
+  .shadow { stroke: #000; stroke-opacity: 0.55; fill: none; stroke-linecap: round; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); padding: 1rem; display: flex; flex-direction: column; gap: 0.9rem; overflow: auto; }
+  .lab { display: block; color: var(--dim); font-size: 0.95rem; }
+  .big { font-size: clamp(2.8rem, 5.6vw, 4.6rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .big small { font-size: 0.4em; font-weight: 600; color: var(--dim); margin-left: 0.4rem; }
+  .arc { border-top: 1px solid var(--line); padding-top: 0.7rem; }
+  .arc.use .big { color: var(--accent); }
+  .arc.skip .big { color: var(--dim); font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
+  .arc p { margin: 0.25rem 0 0; }
+  .warn { color: var(--red); font-weight: 600; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0; border-top: 1px solid var(--line); padding-top: 0.7rem; font-variant-numeric: tabular-nums; }
+  dt { color: var(--dim); }
+  dd { margin: 0; }
+  .cmd { font: 0.8rem/1.4 ui-monospace, Consolas, monospace; color: var(--dim); overflow-wrap: anywhere; margin: 0; }
+  details { border-top: 1px solid var(--line); padding-top: 0.7rem; }
+  summary { cursor: pointer; color: var(--dim); }
+  form { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+  form label { display: grid; gap: 0.2rem; color: var(--dim); font-size: 0.9rem; }
+  #none { color: var(--dim); }
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    #stage, #stage img { max-height: 70vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>War Dogs artillery</h1>
+  <label class="pick">Gun <select id="gunSel"></select></label>
+  <label class="pick">Map <select id="mapSel"><option value="">Find it</option></select></label>
+  <label class="filebtn">Choose a screenshot<input id="file" type="file" accept="image/*"></label>
+  <span class="hint">or paste one with Ctrl+V, or drop it here</span>
+</header>
+<p id="status" role="status" aria-live="polite">Take a screenshot of the in-game map showing your gun and the target, then paste it here.</p>
+<main>
+  <section id="board" aria-label="Screenshot">
+    <div id="empty"><b>Paste a map screenshot</b> (Ctrl+V), drop one here, or choose a file. Then press on your gun and drag to the target.</div>
+    <div id="stage">
+      <img id="shot" alt="Your map screenshot">
+      <svg id="over" role="application" aria-label="Press on your gun and drag to the target. Drag either end to move it." tabindex="0">
+        <defs><marker id="head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0bf45"/></marker></defs>
+        <g id="drawn"></g>
+      </svg>
+    </div>
+  </section>
+  <aside aria-label="What to do">
+    <div id="none">The answer appears here once the arrow is drawn.</div>
+    <div id="answer" hidden>
+      <div><span class="lab">Turn to</span><div class="big" id="az"></div></div>
+      <div id="arcs"></div>
+      <p id="range" class="warn" hidden></p>
+      <dl id="facts"></dl>
+      <p class="cmd" id="cmd"></p>
+    </div>
+    <details id="typed">
+      <summary>No screenshot? Type the positions</summary>
+      <form id="typedForm">
+        <label>Map <select id="typedMap"></select></label>
+        <label>Gun at (as Mark Coordinates shows it) <input id="gunIn" placeholder="x83.64, y72.85" inputmode="decimal" autocomplete="off"></label>
+        <label>Target at <input id="tgtIn" placeholder="x85.10, y80.02" inputmode="decimal" autocomplete="off"></label>
+        <button type="submit">Work it out</button>
+      </form>
+    </details>
+  </aside>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { fit: null, w: 0, h: 0, gun: null, target: null, drag: null, blob: null, typed: null };
+let solveTimer = 0, solveSeq = 0;
+
+function say(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
+
+async function info() {
+  const r = await (await fetch('/api/info')).json();
+  for (const g of r.guns) $('gunSel').append(new Option(g.name, g.id));
+  for (const m of r.maps) { $('mapSel').append(new Option(m.name, m.id)); $('typedMap').append(new Option(m.name, m.id)); }
+  try { const saved = localStorage.getItem('wd-gun'); if (saved) $('gunSel').value = saved; } catch {}
+}
+
+async function load(blob) {
+  if (!blob || !blob.type.startsWith('image/')) { say('That is not an image. Paste or choose a screenshot.', 'bad'); return; }
+  state.blob = blob; state.fit = null; state.gun = state.target = null; state.typed = null;
+  const img = $('shot');
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(blob);
+  await img.decode().catch(() => {});
+  state.w = img.naturalWidth; state.h = img.naturalHeight;
+  $('over').setAttribute('viewBox', `0 0 ${state.w} ${state.h}`);
+  $('empty').style.display = 'none'; $('stage').style.display = 'block';
+  draw(); clearAnswer();
+  await locate();
+}
+
+async function locate() {
+  if (!state.blob) return;
+  const map = $('mapSel').value;
+  say(`Finding where this is on ${map ? $('mapSel').selectedOptions[0].text : 'the four maps'}. This takes a few seconds.`);
+  $('stage').classList.add('busy');
+  try {
+    const r = await (await fetch('/api/locate' + (map ? '?map=' + map : ''), { method: 'POST', body: state.blob })).json();
+    if (!r.ok) { state.fit = null; say(r.message, 'bad'); $('typed').open = true; return; }
+    state.fit = r; $('typedMap').value = r.map;
+    say(`${r.detail}. Press on your gun and drag to the target.`, 'good');
+    if (state.gun) solveSoon(0);
+  } catch (e) { say('The tool is not answering. Is web.py still running?', 'bad'); }
+  finally { $('stage').classList.remove('busy'); }
+}
+
+function point(e) {
+  const r = $('over').getBoundingClientRect();
+  return [Math.max(0, Math.min(state.w, ((e.clientX - r.left) / r.width) * state.w)), Math.max(0, Math.min(state.h, ((e.clientY - r.top) / r.height) * state.h))];
+}
+const near = (a, b, r) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) <= r;
+function grab() { const r = $('over').getBoundingClientRect(); return (28 / r.width) * state.w; }   // about a fingertip, in screenshot pixels
+
+$('over').addEventListener('pointerdown', (e) => {
+  if (!state.w) return;
+  const p = point(e), g = grab();
+  if (near(p, state.target, g)) state.drag = 'target';
+  else if (near(p, state.gun, g)) state.drag = 'gun';
+  else { state.gun = p; state.target = p; state.drag = 'target'; }
+  $('over').setPointerCapture(e.pointerId); draw();
+});
+$('over').addEventListener('pointermove', (e) => { if (!state.drag) return; state[state.drag] = point(e); draw(); solveSoon(120); });
+$('over').addEventListener('pointerup', () => { if (!state.drag) return; state.drag = null; solveSoon(0); });
+$('over').addEventListener('keydown', (e) => {   // arrow keys move the target a pixel (Shift: ten), Tab-free fine adjustment
+  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!k || !state.target) return;
+  e.preventDefault(); const s = e.shiftKey ? 10 : 1;
+  state.target = [state.target[0] + k[0] * s, state.target[1] + k[1] * s]; draw(); solveSoon(120);
+});
+
+function draw() {
+  const g = $('drawn'); g.replaceChildren();
+  if (!state.gun) return;
+  const u = Math.max(state.w, state.h) / 400;   // line widths scale with the screenshot
+  const ns = 'http://www.w3.org/2000/svg', el = (t, a) => { const n = document.createElementNS(ns, t); for (const k in a) n.setAttribute(k, a[k]); g.append(n); return n; };
+  const [x1, y1] = state.gun, [x2, y2] = state.target;
+  if (Math.hypot(x2 - x1, y2 - y1) > 2) {
+    el('line', { x1, y1, x2, y2, class: 'shadow', 'stroke-width': 5 * u });
+    el('line', { x1, y1, x2, y2, class: 'arrow', 'stroke-width': 3 * u, 'marker-end': 'url(#head)' });
+  }
+  el('circle', { cx: x1, cy: y1, r: 5 * u, class: 'gun', 'stroke-width': 1.5 * u });
+  el('circle', { cx: x2, cy: y2, r: 7 * u, class: 'tgt', 'stroke-width': 2.5 * u });
+}
+
+function solveSoon(ms) { clearTimeout(solveTimer); solveTimer = setTimeout(solve, ms); }
+
+async function solve() {
+  let body;
+  if (state.typed) body = { ...state.typed, weapon: $('gunSel').value };
+  else if (state.fit && state.gun && Math.hypot(state.target[0] - state.gun[0], state.target[1] - state.gun[1]) > 2)
+    body = { map: state.fit.map, A: state.fit.A, gun: state.gun, target: state.target, weapon: $('gunSel').value };
+  else return;
+  const seq = ++solveSeq;
+  try {
+    const res = await fetch('/api/solve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await res.json();
+    if (seq !== solveSeq) return;
+    if (!res.ok) { say(r.message, 'bad'); return; }
+    show(r);
+  } catch { say('The tool is not answering. Is web.py still running?', 'bad'); }
+}
+
+function clearAnswer() { $('answer').hidden = true; $('none').hidden = false; }
+
+function show(r) {
+  $('none').hidden = true; $('answer').hidden = false;
+  $('az').innerHTML = '';
+  $('az').append(`${r.azimuth_deg.toFixed(1)}°`, Object.assign(document.createElement('small'), { textContent: r.compass }));
+  const arcs = $('arcs'); arcs.replaceChildren();
+  const low = r.arcs.low, high = r.arcs.high;
+  const use = low && !low.hits_terrain ? 'low' : high && !high.hits_terrain ? 'high' : null;
+  for (const name of ['low', 'high']) {
+    const a = r.arcs[name]; if (!a) continue;
+    const box = document.createElement('div'); box.className = 'arc ' + (name === use ? 'use' : 'skip');
+    const lab = Object.assign(document.createElement('span'), { className: 'lab', textContent: (name === 'low' ? 'Low arc' : 'High arc') + (name === use ? ': set this' : '') });
+    const big = Object.assign(document.createElement('div'), { className: 'big' });
+    big.append(a.mils.toFixed(1), Object.assign(document.createElement('small'), { textContent: 'mil' }));
+    box.append(lab, big);
+    const line = (text, cls = '') => box.append(Object.assign(document.createElement('p'), { textContent: text, className: cls }));
+    if (a.sight_mark) line(`On the sight: ${a.sight_mark}.`);
+    line(`${a.flight_s} s in the air, ${a.elevation_deg}° up.`);
+    if (a.hud_rng_m) line(`The sight's RNG should read about ${a.hud_rng_m} m.`);
+    if (a.hits_terrain) line('Hits the ground on the way.', 'warn');
+    arcs.append(box);
+  }
+  const range = $('range');
+  if (r.out_of_range) { range.hidden = false; range.textContent = `Out of range: ${r.out_of_range}. This gun lands between ${r.range_band_m[0]} and ${r.range_band_m[1]} m here.`; }
+  else if (!use) { range.hidden = false; range.textContent = 'Both arcs hit the ground on the way. Move the gun.'; }
+  else range.hidden = true;
+  const facts = $('facts'); facts.replaceChildren();
+  const row = (k, v) => facts.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v }));
+  row('Distance', `${r.distance_m} m`);
+  row('Rise', `${r.rise_m >= 0 ? '+' : ''}${r.rise_m} m (target ${r.rise_m >= 0 ? 'higher' : 'lower'})`);
+  row('Gun at', `x${r.gun_xy[0].toFixed(2)}, y${r.gun_xy[1].toFixed(2)}`);
+  row('Target at', `x${r.target_xy[0].toFixed(2)}, y${r.target_xy[1].toFixed(2)}`);
+  row('Map, gun', `${r.map}, ${r.gun}`);
+  $('cmd').textContent = r.command;
+}
+
+// ways in: paste, drop, choose
+addEventListener('paste', (e) => {
+  for (const item of e.clipboardData?.items ?? []) if (item.type.startsWith('image/')) { e.preventDefault(); load(item.getAsFile()); return; }
+});
+const board = $('board');
+for (const ev of ['dragenter', 'dragover']) addEventListener(ev, (e) => { e.preventDefault(); board.classList.add('over'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) board.classList.remove('over'); });
+addEventListener('drop', (e) => { e.preventDefault(); board.classList.remove('over'); const f = e.dataTransfer?.files?.[0]; if (f) load(f); });
+$('file').addEventListener('change', () => { const f = $('file').files[0]; if (f) load(f); $('file').value = ''; });
+$('mapSel').addEventListener('change', locate);
+$('gunSel').addEventListener('change', () => { try { localStorage.setItem('wd-gun', $('gunSel').value); } catch {} solveSoon(0); });
+$('typedForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nums = (s) => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  const g = nums($('gunIn').value), t = nums($('tgtIn').value);
+  if (g.length < 2 || t.length < 2) { say('Type each position the way the game shows it, for example x83.64, y72.85.', 'bad'); return; }
+  state.typed = { map: $('typedMap').value, gun: g.slice(0, 2), target: t.slice(0, 2) };
+  say('Worked out from the typed positions.', 'good'); solveSoon(0);
+});
+info();
+</script>
+</body>
+</html>

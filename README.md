@@ -5,7 +5,30 @@ traverse to and the mils to set. A port of the solver in
 <https://wardogs.zone/calculators/artillery>; the gun ballistics, map extents and terrain
 heights come from that site's client bundle (`data/game.json`, fetched 2026-11-23).
 
-## Use
+## While playing: paste a screenshot, draw the arrow
+
+```
+.venv/bin/python web.py --open        # or open http://127.0.0.1:8765/ yourself
+```
+
+1. Pick your gun at the top (it remembers it).
+2. Take a screenshot of the in-game map showing your gun and the target, and paste it into the
+   page with Ctrl+V (or drop the file on it, or press Choose a screenshot).
+3. The page finds which map it is and where the screenshot sits on it. This takes about
+   5 to 10 seconds; picking the map at the top first makes it quicker.
+4. Press on your gun and drag to the target. Drag either end to adjust it.
+
+It then shows, in big type: the bearing to turn to, the arc to set in the gun's own sight mils
+(the low arc unless it hits the ground on the way, then the high arc), where that is on the L81's
+sight ("on the 600 mark", "a third of the way from 600 to 650"; its MIL column is labelled every
+50), the flight time, distance, rise and the terrain warning, and on Bakurani with the SPH-2 what
+the sight's RNG column should read. If a screenshot cannot be placed, open "No screenshot? Type
+the positions" and type the two Mark Coordinates positions instead.
+
+`web.py` uses only the standard library's `http.server` with `locate.py` and `arty.py`. It listens
+on 127.0.0.1 only, and screenshots are read in memory and never saved.
+
+## Command line
 
 ```
 ./fetch_data.sh                                   # once: map images, heightmaps, OpenCV venv
@@ -20,14 +43,44 @@ Coordinates are the game's own tactical-map X/Y (one unit = 100 m), the same as 
 
 Output: azimuth (0° = north), low and high arc in the gun's own sight mils, flight time, the
 rise between gun and target from the heightmap, a warning when an arc clips terrain, and
-(Bakurani, SPH-2 only, as on the site) what the sight's RNG column should read once set.
+(Bakurani, SPH-2 only, as on the site) what the sight's RNG column should read.
+
+## How a screenshot is placed
+
+`locate.py` tries two ways:
+
+1. **SIFT + RANSAC** against the site's map images. Exact, but it only works when the screenshot
+   looks like the site's painted map, for example a crop of it. On a real in-game screenshot it
+   found 5 matching features, well short of the 15 it needs: the game draws its map as a grey
+   satellite image with a green range overlay.
+2. **Edge directions** (`match_edges`). Roads and buildings still run the same way in both
+   pictures, so it compares the direction of the edges (light-or-dark either side counts the
+   same) at every zoom from 0.35 to 25 m per screenshot pixel, on all four maps: a coarse pass at
+   low resolution, the best 120 places again at full resolution, then a fine fit in half-percent
+   zoom steps. It trusts the answer only when the best place scores at least 0.2 and beats the
+   best place elsewhere by 0.07. North must be up, as on the in-game map.
 
 ## Checked
 
 - `arty.py` solutions match the site's own JavaScript solver to 0.1 mil on 7 cases (SPH-2 and L81,
   near, far, uphill, downhill, high-only).
 - Terrain heights match the site's survey anchors within 2 m on all four maps.
-- `test_locate.py`: synthetic screenshots (crops at 4 zooms with fake UI) are placed on the right
-  map to within 2.5 m. Not yet checked against a real in-game screenshot.
+- `test_locate.py`: synthetic screenshots (crops at 4 zooms with fake UI) are placed by SIFT on the
+  right map to within 2.5 m.
+- One real in-game screenshot (Sabatulo, L81, 653 x 744 pixels, 23 November 2026): SIFT failed;
+  the edge match placed it on Sabatulo at 0.66 m per pixel, score 0.47 against 0.16 for the best
+  place elsewhere, in about 10 seconds. Gun and target came out within 2 m of a careful fit made
+  by hand that day (x83.82, y81.54 and x83.52, y85.29 against x83.83, y81.56 and x83.52, y85.28),
+  giving 355.4° and 597.9 mils against 355.2° and 601.8. That is one screenshot, so more real ones
+  are the next thing to test.
+- The edge match on synthetic crops: right map every time, 0.3 to 2.5 m out when zoomed in, up
+  to 11 m out on a wide view at 7 m per pixel; noise and a heightmap are refused.
+- `test_web.py`: the edge match on a grey, tinted, blurred zoomed-in crop, the page's three
+  addresses, and typed positions giving exactly what `arty.py` gives.
+
+```
+uv pip install --python .venv/bin/python pytest   # once
+.venv/bin/python -m pytest -q
+```
 
 Not ported: hull tilt correction, the reachability scan, relay sharing.
