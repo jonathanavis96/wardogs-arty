@@ -28,8 +28,8 @@ def server():
     httpd.shutdown()
 
 
-def post(url, data, ctype):
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": ctype}, method="POST")
+def post(url, data, ctype, **headers):
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": ctype, **headers}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.status, json.loads(r.read())
@@ -107,3 +107,31 @@ def test_typed_positions_match_the_command_line(server):
 def test_not_an_image(server):
     code, res = post(server + "/api/locate", b"hello", "text/plain")
     assert code == 400 and not res["ok"]
+
+
+def test_unknown_map_is_refused(server):
+    png = cv2.imencode(".png", np.zeros((40, 40, 3), np.uint8))[1].tobytes()
+    code, res = post(server + "/api/locate?map=../../etc/passwd", png, "image/png")
+    assert code == 400 and "unknown map" in res["message"]
+    with pytest.raises(ValueError):
+        locate.best_map(np.zeros((40, 40), np.uint8), "../x")
+    with pytest.raises(ValueError):
+        locate.match_edges(np.zeros((40, 40), np.uint8), "../x")
+    assert locate.map_ids("Sabatulo") == ["russia"] and len(locate.map_ids()) == 4
+
+
+def test_a_huge_picture_is_refused_before_decoding(server):
+    wide = cv2.imencode(".png", np.zeros((8, web.MAX_SIDE + 1, 3), np.uint8))[1].tobytes()
+    assert web.image_size(wide) == (web.MAX_SIDE + 1, 8)
+    code, res = post(server + "/api/locate", wide, "image/png")
+    assert code == 400 and "limit" in res["message"]
+    for ext in (".png", ".jpg", ".webp", ".bmp"):
+        assert web.image_size(cv2.imencode(ext, np.zeros((30, 50, 3), np.uint8))[1].tobytes()) == (50, 30)
+
+
+def test_only_this_page_may_ask(server):
+    body = json.dumps(dict(map="bakurani", gun=[83.64, 72.85], target=[85.10, 80.02], weapon="sph2")).encode()
+    assert post(server + "/api/solve", body, "application/json", Origin="https://example.com")[0] == 403
+    assert post(server + "/api/solve", body, "text/plain", **{"Sec-Fetch-Site": "cross-site"})[0] == 403
+    assert post(server + "/api/solve", body, "application/json", Host="evil.example:80")[0] == 403
+    assert post(server + "/api/solve", body, "application/json", Origin=server)[0] == 200

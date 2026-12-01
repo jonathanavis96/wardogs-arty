@@ -68,8 +68,19 @@ def register(shot_gray, mid):
     return (A, int(mask.sum())) if A is not None else (None, 0)
 
 
+def map_ids(want=None):
+    """The maps to try: all four, or the one named (by its name or its id). A name that is not one of
+    the game's maps is refused here, because the id goes into a file path."""
+    if not want:
+        return list(arty.GAME["maps"])
+    mid = arty.ALIASES.get(str(want).lower(), str(want).lower())
+    if mid not in arty.GAME["maps"]:
+        raise ValueError(f"unknown map {want!r}")
+    return [mid]
+
+
 def best_map(shot_gray, want=None):
-    ids = [arty.ALIASES.get(want.lower(), want.lower())] if want else list(arty.GAME["maps"])
+    ids = map_ids(want)
     results = [(mid, *register(shot_gray, mid)) for mid in ids]
     results.sort(key=lambda r: -r[2])
     return results
@@ -166,7 +177,7 @@ def match_edges(shot_gray, want=None):
     """Place a screenshot by its edge directions. Returns a dict with the map, the 2x3 affine from
     screenshot pixels to map fractions (u, v), the screenshot's metres per pixel, the score and the
     best score elsewhere, and whether it is trusted; or None when nothing came close."""
-    ids = [arty.ALIASES.get(want.lower(), want.lower())] if want else list(arty.GAME["maps"])
+    ids = map_ids(want)
     h, w = shot_gray.shape
     cands = []
     s, s_hi, step = EDGE_SCALES

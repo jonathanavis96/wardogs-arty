@@ -18,6 +18,7 @@ The page (web/index.html) talks to three addresses:
 import argparse
 import json
 import math
+import struct
 import sys
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
@@ -34,8 +35,44 @@ import locate
 ROOT = Path(__file__).resolve().parent
 PAGE = ROOT / "web" / "index.html"
 MAX_UPLOAD = 40 * 1024 * 1024
+MAX_SIDE = 8192  # pixels: wider than an 8K screen; a bigger picture is refused before it is decoded
 POOL = ThreadPoolExecutor(max_workers=2)
 MORTAR_MARK = 50  # the L81 sight labels its MIL column every 50 (550, 600, 650, 700)
+
+
+def image_size(data):
+    """(width, height) read from the file's own header, without decoding it. None when it is not a
+    PNG, JPEG, WebP or BMP. A tiny file can claim a huge picture; this is checked before decoding."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR" and len(data) >= 24:
+        return struct.unpack(">II", data[16:24])
+    if data[:2] == b"BM" and len(data) >= 26:
+        w, h = struct.unpack("<ii", data[18:26])
+        return abs(w), abs(h)
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) >= 30:
+        kind = data[12:16]
+        if kind == b"VP8X":
+            return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+        if kind == b"VP8L":
+            bits = int.from_bytes(data[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        if kind == b"VP8 ":
+            w, h = struct.unpack("<HH", data[26:30])
+            return w & 0x3FFF, h & 0x3FFF
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 <= len(data):
+            if data[i] != 0xFF or data[i + 1] == 0xFF:
+                i += 1
+                continue
+            m = data[i + 1]
+            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):  # a start-of-frame block holds the size
+                h, w = struct.unpack(">HH", data[i + 5 : i + 9])
+                return w, h
+            if m in (0x00, 0x01, 0xD8) or 0xD0 <= m <= 0xD7:  # markers with no length after them
+                i += 2
+                continue
+            i += 2 + int.from_bytes(data[i + 2 : i + 4], "big")
+    return None
 
 
 def find(img_bgr, want=None):
@@ -115,7 +152,22 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def local(self):
+        """True when the request comes from this page on this machine. The address asked for must be
+        this machine's own (so another site cannot point its own name here), and a browser must be
+        sending from this page, not from some other site that happens to be open."""
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if self.headers.get("Host", "") not in hosts:
+            return False
+        origin = self.headers.get("Origin")
+        if origin is not None and origin not in {f"http://{h}" for h in hosts}:
+            return False
+        return self.headers.get("Sec-Fetch-Site", "same-origin") in ("same-origin", "none")
+
     def do_GET(self):
+        if not self.local():
+            return self.reply(403, dict(error="this page only answers itself"))
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             return self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
@@ -132,15 +184,28 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n)
 
     def do_POST(self):
+        if not self.local():
+            return self.reply(403, dict(ok=False, message="this page only answers itself"))
         url = urlparse(self.path)
         try:
             if url.path == "/api/locate":
-                img = cv2.imdecode(np.frombuffer(self.body(), np.uint8), cv2.IMREAD_COLOR)
-                if img is None:
-                    return self.reply(
-                        400, dict(ok=False, message="That is not an image this can read (PNG, JPEG, WebP or BMP).")
-                    )
                 want = (parse_qs(url.query).get("map") or [None])[0] or None
+                want = locate.map_ids(want)[0] if want else None  # an unknown map name is refused here
+                unreadable = dict(ok=False, message="That is not an image this can read (PNG, JPEG, WebP or BMP).")
+                data = self.body()
+                size = image_size(data)
+                if size is None:
+                    return self.reply(400, unreadable)
+                if max(size) > MAX_SIDE or min(size) < 1:
+                    return self.reply(
+                        400,
+                        dict(
+                            ok=False, message=f"That picture is {size[0]} by {size[1]}; the limit is {MAX_SIDE} a side."
+                        ),
+                    )
+                img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+                if img is None or max(img.shape[:2]) > MAX_SIDE:
+                    return self.reply(400, unreadable)
                 found = find(img, want)
                 h, w = img.shape[:2]
                 if not found["ok"]:
@@ -151,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                             width=w,
                             height=h,
                             message="Could not place this screenshot on "
-                            + (arty.GAME["maps"][arty.ALIASES.get(want, want)]["name"] if want else "any map")
+                            + (arty.GAME["maps"][want]["name"] if want else "any map")
                             + ". Zoom the map out a little and try again, or type the two positions below.",
                         ),
                     )
@@ -172,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/solve":
                 return self.reply(200, solve(json.loads(self.body())))
             self.reply(404, dict(error="not found"))
-        except (ValueError, KeyError, TypeError) as e:
+        except (ValueError, KeyError, TypeError, cv2.error) as e:
             self.reply(400, dict(ok=False, message=str(e)))
 
 
