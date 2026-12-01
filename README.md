@@ -60,6 +60,20 @@ rise between gun and target from the heightmap, a warning when an arc clips terr
    zoom steps. It trusts the answer only when the best place scores at least 0.2 and beats the
    best place elsewhere by 0.07. North must be up, as on the in-game map.
 
+### Edge data for a browser
+
+```
+.venv/bin/python build_edges.py OUT_DIR
+```
+
+writes what `match_edges` compares, without the map pictures, for a page that runs the edge match in
+the browser: each map's edge-direction field at 640 and 1280 pixels across (25.6 and 12.8 m a
+pixel), over the playable square and a margin, 4 bits a channel and zlib-compressed (2.74 MB for all
+four maps), with `edges.json` saying where each file sits on its map. Run with this data (no 2560 or
+5120 level, and the fine fit cutting its windows from the whole map's field), the edge match put the
+real screenshot's gun and target 2 m from where it puts them with the pictures, the synthetic crops
+0 to 5 m from it, every one on the right map, and still refused noise and a picture that is not a map.
+
 ## Checked
 
 - `arty.py` solutions match the site's own JavaScript solver to 0.1 mil on 7 cases (SPH-2 and L81,
