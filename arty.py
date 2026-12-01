@@ -12,6 +12,7 @@ Coordinates are the game's map coordinates (the X/Y the tactical map shows,
 """
 
 import argparse
+import functools
 import json
 import math
 import re
@@ -77,6 +78,7 @@ def sight_mils(sight, deg):
     return deg / sight["degPerMil"] - sight["milOffset"]
 
 
+@functools.lru_cache(maxsize=None)
 def arc_table(gun_id):
     cache = ROOT / f"data/cache/{gun_id}.json"
     gun = GAME["guns"][gun_id]
@@ -245,6 +247,12 @@ class Terrain:
         return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
 
+@functools.lru_cache(maxsize=None)
+def terrain_of(mid):
+    """One Terrain per map, kept: web.py solves many times a minute."""
+    return Terrain(GAME["maps"][mid])
+
+
 def game_to_uv(mp, gx, gy):
     c = mp["coords"]
     return (gx - c["x0"]) / (c["x1"] - c["x0"]), (gy - c["y0"]) / (c["y1"] - c["y0"])
@@ -292,7 +300,7 @@ def run(map_name, gun_xy, tgt_xy, gun_id="sph2"):
     dx, dy = (t_uv[0] - g_uv[0]) * mp["worldW"], (t_uv[1] - g_uv[1]) * mp["worldH"]
     dist = math.hypot(dx, dy)
     az = (math.degrees(math.atan2(dx, -dy)) - mp["north"] + 360) % 360 if dist else 0.0
-    terrain = Terrain(mp)
+    terrain = terrain_of(mid)
     gh, th = terrain.at(*g_uv), terrain.at(*t_uv)
     rise = (th - gh) if gh is not None and th is not None else 0.0
     model, shots = arc_table(gun_id)
