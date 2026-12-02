@@ -95,7 +95,7 @@ def describe_fit(found):
         how = f"{found['inliers']} matching features"
     else:
         how = f"edge directions, score {found['score']:.2f} (best elsewhere {found['next_best']:.2f})"
-    panel = ", using the map panel found in the screenshot" if found.get("panel") else ""
+    panel = ". The map panel was found in the screenshot; this is it" if found.get("panel") else ""
     return f"{mp['name']}, matched by {how}, {found['m_per_px']:.2f} m per screenshot pixel{panel}"
 
 
