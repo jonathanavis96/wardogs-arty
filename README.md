@@ -12,8 +12,9 @@ heights come from that site's client bundle (`data/game.json`, fetched 2026-11-2
 ```
 
 1. Pick your gun at the top (it remembers it).
-2. Take a screenshot of the in-game map showing your gun and the target, and paste it into the
-   page with Ctrl+V (or drop the file on it, or press Choose a screenshot).
+2. Take a screenshot with the in-game map open, showing your gun and the target, and paste it into
+   the page with Ctrl+V (or drop the file on it, or press Choose a screenshot). The whole screen is
+   fine: the page finds the map panel in it. A screenshot cut down to the map works too.
 3. The page finds which map it is and where the screenshot sits on it. This takes about
    5 to 10 seconds; picking the map at the top first makes it quicker.
 4. Press on your gun and drag to the target. Drag either end to adjust it.
@@ -47,7 +48,11 @@ rise between gun and target from the heightmap, a warning when an arc clips terr
 
 ## How a screenshot is placed
 
-`locate.py` tries two ways:
+A whole-screen screenshot is cut down to the map first (`find_panel`): the game draws its map as a
+square panel with a thin light border in the middle of the screen, and the four border lines are
+looked for. A screenshot that is already only map has no such square and is used whole.
+
+`locate.py` then tries two ways:
 
 1. **SIFT + RANSAC** against the site's map images. Exact, but it only works when the screenshot
    looks like the site's painted map, for example a crop of it. On a real in-game screenshot it
@@ -57,8 +62,9 @@ rise between gun and target from the heightmap, a warning when an arc clips terr
    pictures, so it compares the direction of the edges (light-or-dark either side counts the
    same) at every zoom from 0.35 to 25 m per screenshot pixel, on all four maps: a coarse pass at
    low resolution, the best 120 places again at full resolution, then a fine fit in half-percent
-   zoom steps. It trusts the answer only when the best place scores at least 0.2 and beats the
-   best place elsewhere by 0.07. North must be up, as on the in-game map.
+   zoom steps. It trusts the answer only when the best place scores at least 0.15 and beats the
+   best place elsewhere by 0.07 and by 30% of its own score. North must be up, as on the in-game
+   map.
 
 ### Edge data for a browser
 
@@ -85,12 +91,24 @@ real screenshot's gun and target 2 m from where it puts them with the pictures, 
   the edge match placed it on Sabatulo at 0.66 m per pixel, score 0.47 against 0.16 for the best
   place elsewhere, in about 10 seconds. Gun and target came out within 2 m of a careful fit made
   by hand that day (x83.82, y81.54 and x83.52, y85.29 against x83.83, y81.56 and x83.52, y85.28),
-  giving 355.4° and 597.9 mils against 355.2° and 601.8. That is one screenshot, so more real ones
-  are the next thing to test.
+  giving 355.4° and 597.9 mils against 355.2° and 601.8.
+- 27 more real frames, whole screens at 1080p and 1440p from public gameplay footage and a guide
+  (2 December 2026; not kept in this repository), covering the other three maps, grey, red-tinted
+  and blue-tinted panels and a view through the mortar sight:
+  - the map panel was found in all 27, and in none of 14 game pictures without one;
+  - 26 were placed on the right map. The one refused was at the game's closest zoom (about 200 m
+    across the panel, 0.3 m per pixel), which is finer than the map data: zoom out a step;
+  - on the 16 frames where the game shows its own coordinates at the cursor, the tool's reading
+    there was within 6 m north-south. East-west it read 4 to 15 m high at 0.7 to 4.4 m per pixel,
+    always the same 3 to 6 screenshot pixels, so the bearing and distance between two points on
+    one screenshot are not affected;
+  - 13 game pictures with no map in them were all refused. Their best place led the next by 0.055
+    at most; right places led by 0.08 to 0.51.
 - The edge match on synthetic crops: right map every time, 0.3 to 2.5 m out when zoomed in, up
   to 11 m out on a wide view at 7 m per pixel; noise and a heightmap are refused.
-- `test_web.py`: the edge match on a grey, tinted, blurred zoomed-in crop, the page's three
-  addresses, and typed positions giving exactly what `arty.py` gives.
+- `test_web.py`: the edge match on a grey, tinted, blurred zoomed-in crop, a whole screen with the
+  map panel in the middle of a busy scene, the page's three addresses, and typed positions giving
+  exactly what `arty.py` gives.
 
 ```
 uv pip install --python .venv/bin/python pytest   # once

@@ -75,20 +75,18 @@ def image_size(data):
     return None
 
 
-def find(img_bgr, want=None):
-    """locate.locate(), but with both ways started at once, since SIFT almost never places a real
+def both_at_once(gray, want=None, log=None):
+    """locate.place_one(), but with both ways started at once, since SIFT almost never places a real
     in-game screenshot and the edge match takes a few seconds: SIFT's answer wins when it has one."""
-    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY) if img_bgr.ndim == 3 else img_bgr
     sift_job = POOL.submit(locate.best_map, gray, want)
     edge_job = POOL.submit(locate.match_edges, gray, want)
-    mid, A, inl = sift_job.result()[0]
-    if A is not None and inl >= locate.MIN_INLIERS:
-        mpp = float(np.hypot(*A[:, 0]) * arty.GAME["maps"][mid]["worldW"])
-        return dict(ok=True, map=mid, A=A, method="sift", inliers=inl, m_per_px=mpp)
-    e = edge_job.result()
-    if e and e["ok"]:
-        return dict(ok=True, method="edges", **{k: v for k, v in e.items() if k != "ok"})
-    return dict(ok=False, map=e["map"] if e else mid, method="none", inliers=inl, edges=e)
+    ranked = sift_job.result()
+    return locate.sift_result(ranked, log) or locate.edge_result(edge_job.result(), ranked, log)
+
+
+def find(img_bgr, want=None):
+    """Place a screenshot: the map panel of a full-screen one first, then the whole picture."""
+    return locate.locate(img_bgr, want, place=both_at_once)
 
 
 def describe_fit(found):
@@ -97,7 +95,8 @@ def describe_fit(found):
         how = f"{found['inliers']} matching features"
     else:
         how = f"edge directions, score {found['score']:.2f} (best elsewhere {found['next_best']:.2f})"
-    return f"{mp['name']}, matched by {how}, {found['m_per_px']:.2f} m per screenshot pixel"
+    panel = ", using the map panel found in the screenshot" if found.get("panel") else ""
+    return f"{mp['name']}, matched by {how}, {found['m_per_px']:.2f} m per screenshot pixel{panel}"
 
 
 def mortar_marks(mils):
@@ -232,6 +231,7 @@ class Handler(BaseHTTPRequestHandler):
                         detail=describe_fit(found),
                         width=w,
                         height=h,
+                        panel=found.get("panel"),
                     ),
                 )
             if url.path == "/api/solve":

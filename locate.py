@@ -97,8 +97,13 @@ EDGE_LEVELS = (640, 1280, 2560)  # coarse pass: the map at 25.6, 12.8 and 6.4 m 
 EDGE_MIN_SIDE = 32  # the coarse template's shorter side, in pixels, at least
 EDGE_SCALES = (0.35, 25.0, 1.08)  # screenshot metres per pixel tried: from, to, step factor
 EDGE_KEEP = 120  # coarse places checked again at full resolution
-EDGE_MIN_SCORE = 0.2  # the best place's score must reach this
-EDGE_MIN_LEAD = 0.07  # and beat the best place elsewhere (over 150 m away, or on another map) by this much
+# When a placement is trusted. Measured on 27 real frames and 13 game pictures with no map in them: a wrong
+# place can score as high as 0.28, so the score says little; what tells them apart is the lead over the best
+# place elsewhere (over 150 m away, or on another map). Right places led by 0.08 to 0.51, which was 42% to 85%
+# of their score; pictures with no map led by 0.055 at most, 21% of their score at most.
+EDGE_MIN_SCORE = 0.15  # the best place's score must reach this
+EDGE_MIN_LEAD = 0.07  # and beat the best place elsewhere by this much
+EDGE_MIN_LEAD_SHARE = 0.3  # and by this share of its own score
 _CLAHE = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
 
 
@@ -235,23 +240,116 @@ def match_edges(shot_gray, want=None):
         m_per_px=s,
         score=sc,
         next_best=lead_to,
-        ok=sc >= EDGE_MIN_SCORE and sc - lead_to >= EDGE_MIN_LEAD,
+        ok=sc >= EDGE_MIN_SCORE and sc - lead_to >= max(EDGE_MIN_LEAD, EDGE_MIN_LEAD_SHARE * sc),
     )
 
 
-def locate(img_bgr, want=None, log=None):
-    """Both ways in turn: SIFT, then edge directions if SIFT found no match. Returns a dict with the
-    map, the affine A (screenshot pixels to map fractions), the method, how sure it is and the
-    metres per screenshot pixel; `ok` is False when neither placed it."""
+# ---------- the map panel inside a full-screen screenshot ----------
+def _line_runs(mask, min_len):
+    """Long vertical lines in a mask: [(x, y0, y1)], one for each group of neighbouring columns whose
+    longest unbroken run is at least min_len."""
+    h, w = mask.shape
+    run, best, end = np.zeros(w, np.int32), np.zeros(w, np.int32), np.zeros(w, np.int32)
+    for y in range(h):
+        run = (run + 1) * mask[y]
+        up = run > best
+        best[up], end[up] = run[up], y + 1
+    out, x = [], 0
+    while x < w:
+        if best[x] < min_len:
+            x += 1
+            continue
+        x1 = x
+        while x1 + 1 < w and best[x1 + 1] >= min_len:
+            x1 += 1
+        k = x + int(np.argmax(best[x : x1 + 1]))
+        out.append((0.5 * (x + x1), int(end[k] - best[k]), int(end[k])))
+        x = x1 + 1
+    return out
+
+
+def find_panel(gray):
+    """The game draws its map as a square panel with a thin light border, in the middle of the screen
+    with the world still showing round it. Returns the inside of that panel as (x0, y0, x1, y1) in
+    pixels, or None when the picture has no such square (a screenshot already cut down to the map)."""
+    h, w = gray.shape
+    if min(h, w) < 300:
+        return None
+    g = gray.astype(np.int16)
+    d = max(2, round(h / 480))  # the border is about a 500th of the screen's height thick
+
+    def ridge(a):  # a pixel lighter than the ones d to its left and to its right, joined over small gaps
+        r = np.zeros(a.shape, np.uint8)
+        r[:, d:-d] = (a[:, d:-d] - np.maximum(a[:, : -2 * d], a[:, 2 * d :])) > 10
+        return cv2.morphologyEx(r, cv2.MORPH_CLOSE, np.ones((max(2 * d + 3, round(0.015 * h)), 1), np.uint8)).astype(
+            bool
+        )
+
+    shortest = int(0.25 * min(h, w))
+    upright, level = _line_runs(ridge(g), shortest), _line_runs(ridge(g.T), shortest)
+    best = None
+    for i, (xl, a0, a1) in enumerate(upright):
+        for xr, b0, b1 in upright[i + 1 :]:
+            side = xr - xl
+            if side < shortest:
+                continue
+            across = [y for y, x0, x1 in level if min(x1, xr) - max(x0, xl) >= 0.8 * side]
+            for j, yt in enumerate(across):
+                for yb in across[j + 1 :]:
+                    if abs((yb - yt) - side) > 0.04 * side + 6:
+                        continue
+                    # each upright must run most of the way from the top line to the bottom one
+                    if min(a1, yb) - max(a0, yt) < 0.8 * side or min(b1, yb) - max(b0, yt) < 0.8 * side:
+                        continue
+                    if best is None or side > best[2] - best[0]:
+                        best = (xl, yt, xr, yb)
+    if best is None:
+        return None
+    x0, y0, x1, y1 = best
+    return int(np.ceil(x0 + d + 1)), int(np.ceil(y0 + d + 1)), int(x1 - d - 1), int(y1 - d - 1)
+
+
+def locate(img_bgr, want=None, log=None, place=None):
+    """Place a screenshot. A full-screen screenshot is cut down to the game's map panel first; if that
+    cannot be placed, or there is no panel, the whole picture is tried. Returns a dict with the map,
+    the affine A (screenshot pixels to map fractions), the method, how sure it is, the metres per
+    screenshot pixel and the panel if one was used; `ok` is False when nothing placed it.
+    `place` does the placing of one grey picture (web.py passes one that runs both ways at once)."""
+    place = place or place_one
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY) if img_bgr.ndim == 3 else img_bgr
-    ranked = best_map(gray, want)
+    panel = find_panel(gray)
+    if panel:
+        x0, y0, x1, y1 = panel
+        if log:
+            log(f"map panel: {x1 - x0} x {y1 - y0} pixels at {x0},{y0}")
+        got = place(gray[y0:y1, x0:x1], want, log)
+        if got["ok"]:
+            A = got["A"].copy()
+            A[:, 2] -= A[:, :2] @ np.array([x0, y0], float)  # back to the whole screenshot's pixels
+            return dict(got, A=A, panel=[x0, y0, x1, y1])
+        if log:
+            log("the panel alone could not be placed; trying the whole picture")
+    return place(gray, want, log)
+
+
+def sift_result(ranked, log=None):
+    """best_map()'s answer as a placement, or None when SIFT did not place the picture."""
     mid, A, inl = ranked[0]
     if log:
         log("match: " + ", ".join(f"{arty.GAME['maps'][m]['name']}={n}" for m, _, n in ranked))
-    if A is not None and inl >= MIN_INLIERS:
-        mpp = float(np.hypot(*A[:, 0]) * arty.GAME["maps"][mid]["worldW"])
-        return dict(ok=True, map=mid, A=A, method="sift", inliers=inl, m_per_px=mpp)
-    e = match_edges(gray, want)
+    if A is None or inl < MIN_INLIERS:
+        return None
+    mpp = float(np.hypot(*A[:, 0]) * arty.GAME["maps"][mid]["worldW"])
+    # features that all land on one spot of the map give a fit with no size at all: not a placement
+    if not EDGE_SCALES[0] * 0.5 <= mpp <= EDGE_SCALES[1] * 2:
+        if log:
+            log(f"that fit is {mpp:.3g} m per pixel, which no screenshot is; ignoring it")
+        return None
+    return dict(ok=True, map=mid, A=A, method="sift", inliers=inl, m_per_px=mpp)
+
+
+def edge_result(e, ranked, log=None):
+    """match_edges()'s answer as a placement, or the not-placed answer."""
     if log and e:
         log(
             f"edge match: {arty.GAME['maps'][e['map']]['name']}, score {e['score']:.2f} "
@@ -259,7 +357,13 @@ def locate(img_bgr, want=None, log=None):
         )
     if e and e["ok"]:
         return dict(ok=True, method="edges", **{k: v for k, v in e.items() if k != "ok"})
-    return dict(ok=False, map=mid, method="none", inliers=inl, edges=e)
+    return dict(ok=False, map=e["map"] if e else ranked[0][0], method="none", inliers=ranked[0][2], edges=e)
+
+
+def place_one(gray, want=None, log=None):
+    """Both ways in turn: SIFT, then edge directions if SIFT found no match."""
+    ranked = best_map(gray, want)
+    return sift_result(ranked, log) or edge_result(match_edges(gray, want), ranked, log)
 
 
 def draw_grid(path, img, A, mid, step=5.0):
