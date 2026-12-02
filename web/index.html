@@ -198,7 +198,7 @@ async function solve() {
   if (state.typed) body = { ...state.typed, weapon: $('gunSel').value };
   else if (state.fit && state.gun && Math.hypot(state.target[0] - state.gun[0], state.target[1] - state.gun[1]) > 2)
     body = { map: state.fit.map, A: state.fit.A, gun: state.gun, target: state.target, weapon: $('gunSel').value };
-  else return;
+  else { solveSeq++; clearAnswer(); return; }   // no arrow to solve: an answer for the last one must not stay up, or still arrive
   const seq = ++solveSeq;
   try {
     const res = await fetch('/api/solve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
