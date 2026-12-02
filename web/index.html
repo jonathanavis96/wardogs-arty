@@ -119,6 +119,7 @@ async function load(blob) {
   if (!blob || !blob.type.startsWith('image/')) { say('That is not an image. Paste or choose a screenshot.', 'bad'); return; }
   state.blob = blob; state.fit = null; state.gun = state.target = null; state.typed = null; state.off = [0, 0];
   clearTimeout(solveTimer); solveSeq++;   // an answer still on its way belongs to the screenshot that was here before
+  locateSeq++;   // and so does a search, or a panel crop, still on its way
   const img = $('shot');
   if (img.src) URL.revokeObjectURL(img.src);
   img.src = URL.createObjectURL(blob);
@@ -133,19 +134,21 @@ async function load(blob) {
 // A whole-screen screenshot: once the map panel is found, show only the panel, so the arrow is drawn on a
 // big map and not on a small square in the middle of the screen. state.off is the panel's corner in the
 // screenshot; the tool's fit is in whole-screenshot pixels, so solve() adds it back.
-async function showPanel([x0, y0, x1, y1]) {
+async function showPanel([x0, y0, x1, y1], seq) {
   const img = $('shot'), c = document.createElement('canvas');
   c.width = x1 - x0; c.height = y1 - y0;
   c.getContext('2d').drawImage(img, -x0, -y0);
   const cut = await new Promise((done) => c.toBlob(done, 'image/png'));
-  if (!cut) return;
+  // another screenshot or another search may have started while the crop was being made: this crop is
+  // then of the wrong picture, and must not touch the picture, its size or its offset
+  if (!cut || seq !== locateSeq) return;
   URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(cut);
-  await img.decode().catch(() => {});
   const inside = (p) => p && [Math.max(0, Math.min(c.width, p[0] - x0)), Math.max(0, Math.min(c.height, p[1] - y0))];
   state.gun = inside(state.gun); state.target = inside(state.target);   // an arrow drawn while it was searching
   state.off = [x0, y0]; state.w = c.width; state.h = c.height;
   $('over').setAttribute('viewBox', `0 0 ${state.w} ${state.h}`);
   draw();
+  await img.decode().catch(() => {});
 }
 
 async function locate() {
@@ -163,7 +166,7 @@ async function locate() {
     if (seq !== locateSeq) return;
     if (!r.ok) { state.fit = null; say(r.message, 'bad'); $('typed').open = true; return; }
     state.fit = r; $('typedMap').value = r.map;
-    if (r.panel && !state.off[0] && !state.off[1]) { await showPanel(r.panel); if (seq !== locateSeq) return; }
+    if (r.panel && !state.off[0] && !state.off[1]) { await showPanel(r.panel, seq); if (seq !== locateSeq) return; }
     say(`${r.detail}. Press on your gun and drag to the target.`, 'good');
     if (state.gun) solveSoon(0);
   } catch (e) { if (seq === locateSeq) say('The tool is not answering. Is web.py still running?', 'bad'); }
