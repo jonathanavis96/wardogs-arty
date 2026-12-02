@@ -139,6 +139,7 @@ async function locate() {
   // would otherwise put its fit under the screenshot now on the page.
   const seq = ++locateSeq;
   state.fit = null; clearTimeout(solveTimer); solveSeq++;   // and so does any answer worked out with the old placement
+  clearAnswer();   // and the answer on the page: it must not stay readable once its placement is gone
   try {
     const r = await (await fetch('/api/locate' + (map ? '?map=' + map : ''), { method: 'POST', body: state.blob })).json();
     if (seq !== locateSeq) return;
