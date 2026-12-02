@@ -104,7 +104,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const state = { fit: null, w: 0, h: 0, gun: null, target: null, drag: null, blob: null, typed: null };
-let solveTimer = 0, solveSeq = 0;
+let solveTimer = 0, solveSeq = 0, locateSeq = 0;
 
 function say(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
 
@@ -134,14 +134,19 @@ async function locate() {
   const map = $('mapSel').value;
   say(`Finding where this is on ${map ? $('mapSel').selectedOptions[0].text : 'the four maps'}. This takes a few seconds.`);
   $('stage').classList.add('busy');
+  // Only the newest search may answer: an older one (another screenshot, another map) that comes back late
+  // would otherwise put its fit under the screenshot now on the page.
+  const seq = ++locateSeq;
+  state.fit = null;
   try {
     const r = await (await fetch('/api/locate' + (map ? '?map=' + map : ''), { method: 'POST', body: state.blob })).json();
+    if (seq !== locateSeq) return;
     if (!r.ok) { state.fit = null; say(r.message, 'bad'); $('typed').open = true; return; }
     state.fit = r; $('typedMap').value = r.map;
     say(`${r.detail}. Press on your gun and drag to the target.`, 'good');
     if (state.gun) solveSoon(0);
-  } catch (e) { say('The tool is not answering. Is web.py still running?', 'bad'); }
-  finally { $('stage').classList.remove('busy'); }
+  } catch (e) { if (seq === locateSeq) say('The tool is not answering. Is web.py still running?', 'bad'); }
+  finally { if (seq === locateSeq) $('stage').classList.remove('busy'); }
 }
 
 function point(e) {
@@ -153,6 +158,7 @@ function grab() { const r = $('over').getBoundingClientRect(); return (28 / r.wi
 
 $('over').addEventListener('pointerdown', (e) => {
   if (!state.w) return;
+  state.typed = null;   // the arrow on the screenshot is now the question, not the positions typed earlier
   const p = point(e), g = grab();
   if (near(p, state.target, g)) state.drag = 'target';
   else if (near(p, state.gun, g)) state.drag = 'gun';
@@ -164,6 +170,7 @@ $('over').addEventListener('pointerup', () => { if (!state.drag) return; state.d
 $('over').addEventListener('keydown', (e) => {   // arrow keys move the target a pixel (Shift: ten), Tab-free fine adjustment
   const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!k || !state.target) return;
+  state.typed = null;
   e.preventDefault(); const s = e.shiftKey ? 10 : 1;
   state.target = [state.target[0] + k[0] * s, state.target[1] + k[1] * s]; draw(); solveSoon(120);
 });
